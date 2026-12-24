@@ -24,7 +24,7 @@ HUE の特徴は次の3つです。
 
 - **設定なしで、7データ中5つで1位。** ほかの7手法と比べた結果です（[結果](#結果)）。PAMAP2 では HUE が 0.698、次の手法が 0.568 でした。
 - **式は1つ。** 区切りの位置、状態の数、ラベルを、1つの符号長を最小にすることで同時に決めます。
-- **CPU で速い。** 9チャンネル、30万点を超える系列の所要時間は、中央値で7秒でした。中身は numpy と numba を使った約500行の Python です。
+- **CPU で速い。** 9チャンネル、30万点を超える系列の所要時間は、中央値で7秒でした。手法の中身は numpy と numba を使った約500行の Python です。
 
 ## 目次
 
@@ -58,14 +58,20 @@ r = segment(x)
 r.change_points     # [1500, 3006, 4500]
 r.states            # [0, 1, 0, 2]。2回目の停止は、また状態0になる
 r.labels            # 6000時刻それぞれの状態
+r.plot(x)           # 下の図を描く
 ```
 
-![例の機械と、HUE が見つけた3つの状態。](assets/quickstart.png)
+![r.plot(x) の出力。信号の下に、3つの状態が1行ずつ並ぶ。](assets/quickstart.png)
 
-表形式のデータでは、数値の列を時刻の順に渡します。
+`plot` には matplotlib が必要です。`pip install "tshue[plot]"` で一緒に入ります。スクリプトで使うときは、続けて `plt.show()` か `plt.savefig("states.png")` を呼びます。
+
+表形式のデータでは、数値の列を時刻の順に渡します。図のチャンネル名には列名を、時間軸にはインデックスを使います。
 
 ```python
-df["state"] = segment(df[["pressure", "current"]].to_numpy()).labels
+X = df[["pressure", "current"]]
+r = segment(X)
+r.plot(X)
+df["state"] = r.labels
 ```
 
 [ノートブック](https://colab.research.google.com/github/Mellon-Inc/HUE/blob/main/examples/quickstart.ipynb)では、1チャンネルと複数チャンネルの例をブラウザで試せます。
@@ -126,6 +132,10 @@ $c$ は区切りの数、$L_{\text{labels}}$ は区間にラベルを付ける�
 | `states` | `(n_segments,)` | 各区間の状態 |
 
 状態には、初めて現れた順に 0, 1, 2, ... の番号が付きます。
+
+### `Segmentation.plot(X)`
+
+分割した系列 `X` を描き、その下に状態を1行ずつ並べます。各チャンネルの縦軸は、それぞれの最小値と最大値に合わせます。`X` が pandas のデータなら、列名をチャンネル名に使います。インデックスが増えていく数値か日時なら、時間軸に使います。戻り値は matplotlib の2つの軸（信号と状態）です。
 
 ## 限界
 

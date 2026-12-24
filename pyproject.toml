@@ -24,11 +24,14 @@ classifiers = [
 ]
 dependencies = ["numpy>=1.24", "numba>=0.59"]
 
+[project.optional-dependencies]
+plot = ["matplotlib>=3.6"]
+
 [project.urls]
 Repository = "https://github.com/Mellon-Inc/HUE"
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = ["matplotlib>=3.6", "pandas", "pytest", "ruff"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tshue"]

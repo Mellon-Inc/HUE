@@ -24,7 +24,7 @@ What sets it apart:
 
 - **Best on five of seven data sets without tuning**, against seven other methods ([results](#results)). On PAMAP2 it scores 0.698, and the next method 0.568.
 - **One equation.** The cuts, the number of states and the labels minimise a single code length.
-- **Fast on a CPU.** The median series of 9 channels and more than 300,000 samples takes 7 seconds. HUE is about 500 lines of Python on numpy and numba.
+- **Fast on a CPU.** The median series of 9 channels and more than 300,000 samples takes 7 seconds. The method is about 500 lines of Python on numpy and numba.
 
 ## Contents
 
@@ -58,14 +58,20 @@ r = segment(x)
 r.change_points     # [1500, 3006, 4500]
 r.states            # [0, 1, 0, 2]: the second idle period is state 0 again
 r.labels            # the state of each of the 6000 time points
+r.plot(x)           # the figure below
 ```
 
-![The machine of the example and the three states found by HUE.](assets/quickstart.png)
+![The output of r.plot(x): the signal, and below it one row for each of the three states.](assets/quickstart.png)
 
-For a table, pass the numeric columns in time order:
+`plot` needs matplotlib, which `pip install "tshue[plot]"` adds. In a script, call `plt.show()` or `plt.savefig("states.png")` after it.
+
+For a table, pass the numeric columns in time order. The plot takes the channel names from the columns and the time axis from the index:
 
 ```python
-df["state"] = segment(df[["pressure", "current"]].to_numpy()).labels
+X = df[["pressure", "current"]]
+r = segment(X)
+r.plot(X)
+df["state"] = r.labels
 ```
 
 The [notebook](https://colab.research.google.com/github/Mellon-Inc/HUE/blob/main/examples/quickstart.ipynb) runs both cases in the browser.
@@ -126,6 +132,10 @@ A pick is cheap to encode when it stays inside a small state. Merging two differ
 | `states` | `(n_segments,)` | State of every segment |
 
 States are numbered 0, 1, 2, ... in order of first appearance.
+
+### `Segmentation.plot(X)`
+
+Draws the series `X` that was segmented, with one row for every state below it. Every channel is scaled to its own range. If `X` is a pandas object, its columns name the channels, and an increasing numeric or date index becomes the time axis. Returns the two matplotlib axes, signals and states.
 
 ## Limitations
 
