@@ -15,8 +15,9 @@ jobs:
       - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57  # v8.0.0
       - name: Check that the tag is the package version
         run: test "${GITHUB_REF_NAME#v}" = "$(uv version --short)"
-      - name: Point the README at GitHub, because PyPI does not serve images or files of the repository
+      - name: Point the README at GitHub, because PyPI does not show equations or files of the repository
         run: |
+          sed -i '/<!-- equation/,/<!-- end of equation/c\The equation is in the [README on GitHub](https://github.com/Mellon-Inc/HUE#method).' README.md
           sed -i -E 's#\]\((assets/[^)]*)\)#](https://raw.githubusercontent.com/Mellon-Inc/HUE/main/\1)#g; s#\]\((LICENSE|README_ja\.md|src/[^)]*|docs/[^)]*|examples/[^)]*)\)#](https://github.com/Mellon-Inc/HUE/blob/main/\1)#g' README.md
       - run: uv build
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
