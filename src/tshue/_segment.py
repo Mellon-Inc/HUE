@@ -71,11 +71,16 @@ def segment(X: ArrayLike) -> Segmentation:
 
 
 def nearest(D, r):
-    """(m, m) matrix with a 1 in every row, at the nearest time at least r frames away."""
+    """(m, m) matrix with a 1 in every row, at the nearest time at least r frames away.
+
+    Equally near times are drawn at random: the first of them would always win otherwise, and the
+    visits of a state whose values repeat exactly would not pick each other.
+    """
     t = np.arange(len(D))
     D = np.where(np.abs(t[:, None] - t) >= r, D, np.inf)
     picks = np.zeros_like(D)
-    picks[t, D.argmin(1)] = 1.0
+    ties = D <= D.min(1, keepdims=True) + 1e-9
+    picks[t, np.where(ties, np.random.default_rng(0).random(D.shape), -1).argmax(1)] = 1.0
     return picks
 
 

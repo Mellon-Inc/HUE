@@ -1,7 +1,8 @@
+import numba
 import numpy as np
 import pytest
 
-from tshue import segment
+from tshue import _jit, segment
 
 
 def sines(freqs, n=1000, noise=0.1, seed=0):
@@ -30,10 +31,29 @@ def test_level_change_in_one_of_three_channels():
     assert r.labels[500] == r.labels[2500] != r.labels[1500]
 
 
-@pytest.mark.parametrize("scale,shift", [(1000.0, 0.0), (1e-3, 5.0)])
+@pytest.mark.parametrize("scale,shift", [(1000.0, 0.0), (1e-3, 5.0), (1e-12, 0.0), (1.0, 1e9)])
 def test_units_do_not_matter(scale, shift):
     x = sines([1 / 50, 1 / 20])
     np.testing.assert_array_equal(segment(x).labels, segment(scale * x + shift).labels)
+
+
+def test_returning_state_of_exactly_constant_values():
+    run = np.sin(2 * np.pi * np.arange(1500) / 60) + 0.1 * np.random.default_rng(0).normal(size=1500)
+    r = segment(np.r_[np.zeros(1500), run, np.zeros(1500)])
+    assert r.states.tolist() == [0, 1, 0]
+
+
+def test_import_works_without_a_folder_for_compiled_code(monkeypatch):
+    def refuse(cache=False, **options):
+        def compile(f):
+            if cache:
+                raise RuntimeError("cannot cache function: no locator available")
+            return f
+
+        return compile
+
+    monkeypatch.setattr(numba, "njit", refuse)
+    assert _jit.njit(fastmath=True)(abs)(-1) == 1
 
 
 def test_gaps_and_constant_channels():

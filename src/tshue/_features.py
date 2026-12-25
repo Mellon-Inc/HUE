@@ -3,7 +3,8 @@
 import itertools
 
 import numpy as np
-from numba import njit
+
+from ._jit import njit
 
 # the 84 filters of MiniRocket (Dempster et al. 2021): length 9, three weights of +2 and six of -1
 KERNELS = np.array(list(itertools.combinations(range(9), 3)), np.int64)
@@ -20,7 +21,7 @@ def standardise(X):
         ok = ~np.isnan(X[:, c])
         X[:, c] = np.interp(t, t[ok], X[ok, c])
     s = X.std(0)
-    keep = s > 1e-9 * (1 + np.abs(X).max(0, initial=0))
+    keep = s > 8 * np.finfo(float).eps * np.abs(X).max(0, initial=0)  # more than rounding error
     return (X[:, keep] - X[:, keep].mean(0)) / s[keep]
 
 
@@ -71,7 +72,7 @@ def waveform(X, hop, m):
     return np.array(out)[:, :, skip : skip + m].transpose(2, 0, 1, 3)
 
 
-@njit(fastmath=True, cache=True)
+@njit(fastmath=True)
 def _share_above(x, d, hop, m, quantiles, pick):
     n, K, Q = len(x), len(KERNELS), len(quantiles)
     out = np.zeros((m, K * Q), np.float32)
@@ -148,7 +149,7 @@ def shrunk(R, r):
     return (1 - a) * N + (a * t / p + 1e-12) * np.eye(p)
 
 
-@njit(cache=True, fastmath=True)
+@njit(fastmath=True)
 def distances(P):
     """(m, m) Euclidean distances between the rows of P."""
     m, d = P.shape
