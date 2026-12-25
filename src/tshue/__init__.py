@@ -11,4 +11,4 @@ r.plot(X)               # the series with its states (needs matplotlib)
 from ._segment import Segmentation, segment
 
 __all__ = ["Segmentation", "segment"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
