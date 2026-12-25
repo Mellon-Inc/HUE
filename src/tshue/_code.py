@@ -19,7 +19,8 @@ Beta(1/2, 1/2). No distribution is assumed for the values in a state.
 from math import lgamma, log, sqrt
 
 import numpy as np
-from numba import njit
+
+from ._jit import njit
 
 MAX_PIECES = 300  # that the search starts from
 FINITE_OR_INF = {"nnan", "nsz", "arcp", "contract", "afn", "reassoc"}  # fast math that still knows infinity
@@ -63,7 +64,7 @@ def _blocks(A, B, lab):
     return one.T @ A @ one, one.T @ B @ one, one.sum(0), lab
 
 
-@njit(cache=True, fastmath=True)
+@njit(fastmath=True)
 def _state(S, F, G, n):
     """Length of the picks made by the n frames of a state."""
     S = min(max(S, 0.0), n)
@@ -71,7 +72,7 @@ def _state(S, F, G, n):
     return S * log(max(F / n, 0.5)) + (n - S) * log(max((G - F) / n, 0.5)) + share
 
 
-@njit(cache=True)
+@njit()
 def _labels(segments, states):
     """Every segment opens a new state or returns to an old one (share learned); returning, it says to which."""
     new = lgamma(segments + 1.0) + 2 * lgamma(0.5) - lgamma(states + 0.5) - lgamma(segments - states + 0.5)
@@ -102,7 +103,7 @@ def _settle(A, B, PA, PB, lab, least, unit, rounds=8):
     return lab, best
 
 
-@njit(cache=True, fastmath=FINITE_OR_INF)
+@njit(fastmath=FINITE_OR_INF)
 def _join(S, F, n, touch, price, unit):
     """Join the two states that shorten the code most until nothing does. Returns the new state of each."""
     K = len(n)
@@ -155,7 +156,7 @@ def _join(S, F, n, touch, price, unit):
     return to
 
 
-@njit(cache=True)
+@njit()
 def _running(A):
     """P[i, j]: sum of A[:i, :j], so that the sum over any rectangle takes four look-ups."""
     m = len(A)
@@ -168,7 +169,7 @@ def _running(A):
     return P
 
 
-@njit(cache=True, fastmath=True)
+@njit(fastmath=True)
 def _tally(PA, PB, lab, K):
     """Sums per state, and running sums over time of what each frame shares with each state."""
     m = len(lab)
@@ -197,7 +198,7 @@ def _tally(PA, PB, lab, K):
     return RA, RB, S, F, G, n, code, len(ends) - 1, int((n > 0).sum())
 
 
-@njit(cache=True, fastmath=True)
+@njit(fastmath=True)
 def _move(PA, PB, lab, least, price, unit, sizes):
     """Give chunks of time to another state, old or new, wherever that shortens the code. One pass per chunk size.
 

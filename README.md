@@ -130,6 +130,8 @@ States are numbered 0, 1, 2, ... in order of first appearance.
 ## Limitations
 
 - **Short states in long series are missed.** A series is divided into at most 1,000 frames, and a state needs several of them. With 100,000 samples, one frame covers 100 samples.
+- **Some steps between constant levels are missed.** On a staircase of the levels 0, 1, 2 and 3 with noise of 0.1, HUE returned two or three states, not four.
+- Series of a few hundred samples can be split where nothing changes. We saw it with pure noise of up to 300 samples, and not with 500 or more.
 - States that differ only slightly can receive the same label, and a state that drifts can be split into several.
 - On PAMAP2, HUE returns more states than there are: a median of 22, against 13 in the ground truth.
 - HUE needs the whole series at once and has no streaming mode.
