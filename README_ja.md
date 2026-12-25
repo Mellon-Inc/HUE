@@ -7,6 +7,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/tshue)](https://pypi.org/project/tshue/)
 [![Python](https://img.shields.io/pypi/pyversions/tshue)](https://pypi.org/project/tshue/)
+[![Downloads](https://static.pepy.tech/personalized-badge/tshue?period=total&units=INTERNATIONAL_SYSTEM&left_color=GRAY&right_color=RED&left_text=downloads)](https://pepy.tech/projects/tshue)
 [![CI](https://github.com/Mellon-Inc/HUE/actions/workflows/ci.yml/badge.svg)](https://github.com/Mellon-Inc/HUE/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Mellon-Inc/HUE/blob/main/examples/quickstart.ipynb)
