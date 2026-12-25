@@ -76,7 +76,7 @@ HUE starts from the times that look alike. If two times are in the same state, t
 In detail, HUE divides the series into $m \le 1000$ frames. At each of five time scales, every frame picks its nearest neighbour among the frames that share no samples with it. Let $n_u$ be the number of frames in state $u$, $S_u$ the number of their picks that stay in $u$ (averaged over the scales), $F_u$ the number of admissible pairs inside $u$, and $G_u$ the number of admissible pairs that start in $u$. HUE minimises
 
 $$
-L = \frac{1}{\sqrt r}\sum_u \left[ S_u \log\frac{F_u}{n_u} + (n_u - S_u)\log\frac{G_u - F_u}{n_u} + B(S_u,\, n_u - S_u)\right] + c \log m + L_{\text{labels}},
+L = \frac{1}{\sqrt r}\sum_u \left[ S_u \log\frac{F_u}{n_u} + (n_u - S_u)\log\frac{G_u - F_u}{n_u} + B(S_u, n_u - S_u)\right] + c \log m + L_{\text{labels}},
 $$
 
 where $c$ is the number of cuts, $L_{\text{labels}}$ is the cost of the segment labels, and $B$ is the cost of learning how often picks stay in the state, under a Beta(1/2, 1/2) prior. Neighbouring frames share samples, so their picks are not independent; $r$ is the number of consecutive frames that do, and the factor $1/\sqrt r$ discounts them.
