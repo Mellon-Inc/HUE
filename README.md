@@ -1,4 +1,9 @@
+<div align="center">
+
 # HUE
+
+**HUE splits a time series into states and finds the states that come back.**<br>
+You do not set the number of states, a window length or a threshold.
 
 [![PyPI](https://img.shields.io/pypi/v/tshue)](https://pypi.org/project/tshue/)
 [![Python](https://img.shields.io/pypi/pyversions/tshue)](https://pypi.org/project/tshue/)
@@ -6,36 +11,19 @@
 [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Mellon-Inc/HUE/blob/main/examples/quickstart.ipynb)
 
-[日本語版はこちら](README_ja.md)
+[日本語](README_ja.md)
 
-**HUE splits a time series into states and finds the states that come back.** You do not set the number of states, a window length or a threshold.
+</div>
 
-![HUE on eleven and a half minutes of pressure and current from a machine that tests electric drives. The bands of HUE and of the ground truth nearly coincide.](assets/hero.png)
+![HUE on one hour of body-worn sensor data. Each activity has a grey bar for the ground truth and green bars for the states found by HUE.](assets/pamap2.png)
 
-*Five small electric drives tested one after another [2]. HUE received only the two signals and found the two long steps in every test. We merged 21 short steps of the ground truth for the figure. We chose the real-data figures of this page among the series that HUE segments well.*
+*One hour of a person wearing sensors at the hand, chest and ankle (PAMAP2 [3]). HUE received only the signals. Both climbs of the stairs are one state for HUE, and both descents another. It splits lying and sitting into three states each.*
 
-Use it to
-
-- split the log of a machine into the steps of its cycle, and find the same step in every cycle,
-- split a wearable recording into activities, such as walking, cycling and climbing stairs,
-- label long recordings before you look at them, without training data.
-
-What sets it apart:
-
-- **Best on five of seven data sets without tuning**, against seven other methods ([results](#results)). On PAMAP2 it scores 0.698, and the next method 0.568.
+- **Best on five of seven data sets without tuning**, against seven other methods ([results](#results)).
 - **One equation.** The cuts, the number of states and the labels minimise a single code length.
 - **Fast on a CPU.** The median series of 9 channels and more than 300,000 samples takes 7 seconds. HUE is about 500 lines of Python on numpy and numba.
 
-## Contents
-
-- [Quick start](#quick-start)
-- [Method](#method)
-- [Results](#results)
-- [API](#api)
-- [Limitations](#limitations)
-- [References](#references)
-- [Citation](#citation)
-- [License](#license)
+Use it to split a machine log into the steps of its cycle, to split a wearable recording into activities, or to label a long recording before you look at it. HUE needs no training data.
 
 ## Quick start
 
@@ -74,10 +62,11 @@ The [notebook](https://colab.research.google.com/github/Mellon-Inc/HUE/blob/main
 
 ![Above, the picks of the quick start series: arcs join times that look alike. Below, four ways to split the series with their code lengths. The split of HUE is the shortest.](assets/method.png)
 
-*The series of the quick start. Above: some of the picks at one time scale. Below: the code length L of four ways to split the series.*
+*The series of the quick start. Above: some of the picks at one time scale. Below: the code length L of four ways to split the series. Equal letters are the same state.*
 
 HUE starts from the times that look alike. If two times are in the same state, they should resemble each other, so every time picks the time that looks most like it. HUE then looks for the states that make the list of picks shortest to write down. In the example, the two idle periods pick each other, so giving them one state is shorter (1,793) than giving each its own (1,880).
 
+<!-- equation: GitHub renders it, PyPI does not -->
 In detail, HUE divides the series into $m \le 1000$ frames. At each of five time scales, every frame picks its nearest neighbour among the frames that share no samples with it. Let $n_u$ be the number of frames in state $u$, $S_u$ the number of their picks that stay in $u$ (averaged over the scales), $F_u$ the number of admissible pairs inside $u$, and $G_u$ the number of admissible pairs that start in $u$. HUE minimises
 
 $$
@@ -85,6 +74,7 @@ L = \frac{1}{\sqrt r}\sum_u \left[ S_u \log\frac{F_u}{n_u} + (n_u - S_u)\log\fra
 $$
 
 where $c$ is the number of cuts, $L_{\text{labels}}$ is the cost of the segment labels, and $B$ is the cost of learning how often picks stay in the state, under a Beta(1/2, 1/2) prior. Neighbouring frames share samples, so their picks are not independent; $r$ is the number of consecutive frames that do, and the factor $1/\sqrt r$ discounts them.
+<!-- end of equation -->
 
 A pick is cheap to encode when it stays inside a small state. Merging two different states makes both larger and raises the cost, and splitting one state sends picks outside it and also raises the cost. HUE makes no assumption about the distribution of values within a state. The code length is implemented in [`_code.py`](src/tshue/_code.py) and the features in [`_features.py`](src/tshue/_features.py).
 
@@ -109,9 +99,9 @@ A pick is cheap to encode when it stays inside a small state. Merging two differ
 
 [Benchmarks](docs/benchmarks.md) has run times, methods tuned with the ground truth, methods that are given the number of states, such as TICC [11] and Hidalgo [12], and the measurement conditions.
 
-![HUE on one hour of body-worn sensor data. Each activity has a grey bar for the ground truth and green bars for the states found by HUE.](assets/pamap2.png)
+![HUE on eleven and a half minutes of the electric drive test. Grey bars are the ground truth and green bars are the states found by HUE.](assets/drive_test.png)
 
-*One hour of acceleration at the hand, chest and ankle of one person (PAMAP2 [3], subject 101, 100 Hz). HUE received only the signals. Every activity has its own row: grey is the ground truth, green is HUE, and separate green lines are separate states. HUE recognises that both climbs of the stairs are one state and both descents another. It splits lying and sitting into three states each.*
+*Five small electric drives tested one after another (electric drive test [2]). HUE finds the two long steps in every test. The first row holds the 21 short steps of the ground truth, which occur in ten groups. HUE misses two of the groups. We chose this series and the one at the top among those that HUE segments well: they score 0.900 and 0.869.*
 
 ## API
 
