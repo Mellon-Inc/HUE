@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from . import _code, _features
+from . import _code, _features, _plot
 
 FRAMES = 1000  # upper bound on the number of frames
 MIN_HOP = 4  # samples per frame, at least
@@ -32,6 +32,16 @@ class Segmentation:
     labels: NDArray[np.intp]
     change_points: NDArray[np.intp]
     states: NDArray[np.intp]
+
+    def plot(self, X: ArrayLike):
+        """Draw ``X``, the series that was segmented, with one row for every state below it.
+
+        A pandas object also gives the names of the channels and, from its index, the time axis.
+        Every channel is scaled to its own range, and missing values are bridged by a straight line.
+        Needs matplotlib. Returns the axes of the signals and of the states; ``plt.savefig`` saves
+        the figure.
+        """
+        return _plot.draw(self, X)
 
 
 def segment(X: ArrayLike) -> Segmentation:

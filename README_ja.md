@@ -21,7 +21,7 @@
 
 - **チューニングなしで、7データセット中5つで1位。** ほかの7手法と比較した結果です（[結果](#結果)）。
 - **目的関数は1つ。** 変化点、状態数、ラベルを、1つの符号長の最小化で同時に決めます。
-- **CPU で高速。** 9チャンネル、30万点を超える時系列の実行時間は、中央値で7秒でした。実装は numpy と numba を使った約500行の Python です。
+- **CPU で高速。** 9チャンネル、30万点を超える時系列の実行時間は、中央値で7秒でした。手法の実装は numpy と numba を使った約500行の Python です。
 
 設備のログを工程ごとに分割する、ウェアラブルデバイスのデータを行動ごとに分割する、長い時系列に最初のラベルを付ける、といった用途に使えます。学習データは不要です。
 
@@ -46,14 +46,20 @@ r = segment(x)
 r.change_points     # [1500, 3006, 4500]
 r.states            # [0, 1, 0, 2]。2回目の停止は、再び状態0
 r.labels            # 6000点それぞれの状態
+r.plot(x)           # 下の図を描画
 ```
 
-![例の信号と、HUE が推定した3つの状態。](assets/quickstart.png)
+![r.plot(x) の出力。信号の下に、HUE が推定した3つの状態が1行ずつ並ぶ。](assets/quickstart.png)
 
-表形式のデータでは、数値の列を時刻順に渡します。
+`plot` には matplotlib が必要です。`pip install "tshue[plot]"` で一緒にインストールできます。スクリプトでは、続けて `plt.show()` か `plt.savefig("states.png")` を呼びます。
+
+表形式のデータでは、数値の列を時刻順に渡します。図のチャンネル名には列名を、時間軸にはインデックスを使います。
 
 ```python
-df["state"] = segment(df[["pressure", "current"]].to_numpy()).labels
+X = df[["pressure", "current"]]
+r = segment(X)
+r.plot(X)
+df["state"] = r.labels
 ```
 
 [ノートブック](https://colab.research.google.com/github/Mellon-Inc/HUE/blob/main/examples/quickstart.ipynb)では、1チャンネルと多チャンネルの例をブラウザで実行できます。
@@ -114,6 +120,10 @@ $c$ は変化点の数、 $L_{\text{labels}}$ はセグメントのラベルを�
 | `states` | `(n_segments,)` | 各セグメントの状態 |
 
 状態には、出現順に 0, 1, 2, ... の番号が付きます。
+
+### `Segmentation.plot(X)`
+
+分割した時系列 `X` を描画し、その下に状態を1行ずつ並べます。各チャンネルの縦軸は、それぞれの最小値と最大値に合わせます。欠損値の区間は直線で結びます。`X` が pandas のデータなら、列名がチャンネル名になります。インデックスが単調に増える数値か日時なら、時間軸に使います。戻り値は matplotlib の2つの Axes（信号と状態）です。
 
 ## 制限事項
 

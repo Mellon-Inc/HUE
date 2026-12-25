@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tshue"
-version = "0.1.0"
+version = "0.2.0"
 description = "Split a time series into states, and find the states that come back. No settings."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,11 +24,14 @@ classifiers = [
 ]
 dependencies = ["numpy>=1.24", "numba>=0.59"]
 
+[project.optional-dependencies]
+plot = ["matplotlib>=3.6"]
+
 [project.urls]
 Repository = "https://github.com/Mellon-Inc/HUE"
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = ["matplotlib>=3.6", "pandas", "pytest", "ruff"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tshue"]
