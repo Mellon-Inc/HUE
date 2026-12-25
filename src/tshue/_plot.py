@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timezone
+
 import numpy as np
 
 BAR, INK, GREY = "#008373", "#130012", "#595959"
@@ -19,7 +21,7 @@ def draw(r, X):
     except ImportError as e:
         raise ImportError('plot needs matplotlib: pip install "tshue[plot]"') from e
 
-    names, time, xlabel = channel_names(X), *time_axis(X)
+    names, (time, zone, xlabel) = channel_names(X), time_axis(X)
     X = np.asarray(X, dtype=float)
     X = X[:, None] if X.ndim == 1 else X
     if X.ndim != 2 or len(X) != len(r.labels) or X.shape[1] == 0:
@@ -36,7 +38,8 @@ def draw(r, X):
     fig.set_facecolor("white")
 
     for c, x in enumerate(unit_range(X).T):
-        top.plot(time, 0.9 * x - c, color=INK, linewidth=0.5, rasterized=True)
+        seen = np.isfinite(x)  # a gap is a straight line, as in segment
+        top.plot(time[seen], 0.9 * x[seen] - c, color=INK, linewidth=0.5, rasterized=True)
     top.set_ylim(0.95 - n_channels, 0.95)
     label_rows(top, 0.45 - np.arange(n_channels), names, channel)
 
@@ -61,8 +64,9 @@ def draw(r, X):
     if time[0] < time[-1]:
         bottom.set_xlim(time[0], time[-1])
     if is_date:
-        bottom.xaxis_date()
-        bottom.xaxis.set_major_formatter(dates.ConciseDateFormatter(bottom.xaxis.get_major_locator()))
+        ticks = dates.AutoDateLocator(tz=zone)
+        bottom.xaxis.set_major_locator(ticks)
+        bottom.xaxis.set_major_formatter(dates.ConciseDateFormatter(ticks, tz=zone))
     return top, bottom
 
 
@@ -85,21 +89,24 @@ def channel_names(X):
     """Column names of a pandas object, or a number for every channel."""
     if hasattr(X, "columns"):
         return [str(c) for c in X.columns]
-    if getattr(X, "name", None) is not None:
+    if np.ndim(X) == 1 and getattr(X, "name", None) is not None:
         return [str(X.name)]
     n = 1 if np.ndim(X) < 2 else np.shape(X)[1]
     return ["Signal"] if n == 1 else [f"Channel {c}" for c in range(n)]
 
 
 def time_axis(X):
-    """The index of a pandas object if it is a rising number or date, else the sample number; and its name."""
+    """Time of every sample, time zone of its labels, and its name.
+
+    The time is the index of a pandas object if that is a rising number or date (in UTC), else the sample number.
+    """
     index = getattr(X, "index", None)
     if hasattr(index, "to_numpy"):
-        name = index.name
-        if getattr(index, "tz", None) is not None:
-            index = index.tz_localize(None)  # keep the local clock time
+        name, zone = index.name, getattr(index, "tz", None)
+        if zone is not None:
+            index = index.tz_convert(None)  # UTC keeps rising when the clocks go back
         time = index.to_numpy()
         if time.dtype.kind in "iufM" and (time[1:] > time[:-1]).all():
             unnamed = "" if time.dtype.kind == "M" else "Sample"
-            return time, unnamed if name is None else str(name)
-    return np.arange(len(X)), "Sample"
+            return time, zone or timezone.utc, unnamed if name is None else str(name)
+    return np.arange(len(X)), None, "Sample"

@@ -9,7 +9,6 @@ from tshue import Segmentation
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib import dates
 
 
 @pytest.fixture(autouse=True)
@@ -47,8 +46,40 @@ def test_table_names_the_channels_and_the_clock_time_is_local():
     signals, states = result(0, 1).plot(X)
     assert names(signals) == ["pressure", "current"]
     assert states.get_xlabel() == "time"
-    assert dates.num2date(states.get_xlim()[0]).hour == 9
     states.figure.canvas.draw()
+    assert states.get_xticklabels()[0].get_text() == "09:00"
+
+
+@pytest.mark.parametrize("zone", [None, "Asia/Tokyo"])
+def test_clock_time_does_not_depend_on_the_time_zone_of_matplotlib(zone, monkeypatch):
+    monkeypatch.setitem(plt.rcParams, "timezone", "America/New_York")
+    time = pd.date_range("2026-01-01 09:00", periods=200, freq="min", tz=zone)
+    _, states = result(0, 1).plot(pd.Series(np.arange(200.0), index=time))
+    states.figure.canvas.draw()
+    assert states.get_xticklabels()[0].get_text() == "09:00"
+
+
+def test_time_axis_is_used_when_the_clocks_go_back():
+    time = pd.date_range("2026-10-24", periods=5000, freq="min", tz="Europe/Berlin", name="time")
+    _, states = result(0, 1, length=2500).plot(pd.Series(np.arange(5000.0), index=time))
+    assert states.get_xlabel() == "time"
+    assert np.ptp(states.get_xlim()) == pytest.approx(4999 / 1440)
+
+
+def test_values_between_gaps_are_joined():
+    x = np.full(200, np.nan)
+    x[::10] = np.arange(20)
+    line = result(0, 1).plot(x)[0].lines[0]
+    np.testing.assert_array_equal(line.get_xdata(), np.arange(0, 200, 10))
+    assert np.isfinite(line.get_ydata()).all()
+
+
+def test_named_two_dimensional_array():
+    class Named(np.ndarray):
+        name = "signals"
+
+    signals, _ = result(0, 1).plot(np.zeros((200, 2)).view(Named))
+    assert names(signals) == ["Channel 0", "Channel 1"]
 
 
 @pytest.mark.parametrize("index", [np.arange(200)[::-1], np.zeros(200), [str(i) for i in range(200)]])

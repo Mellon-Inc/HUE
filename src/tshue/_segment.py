@@ -37,7 +37,7 @@ class Segmentation:
         """Draw ``X``, the series that was segmented, with one row for every state below it.
 
         A pandas object also gives the names of the channels and, from its index, the time axis.
-        Every channel is scaled to its own range. Needs matplotlib. Returns the axes of the signals
+        Every channel is scaled to its own range, and missing values are bridged by a straight line. Needs matplotlib. Returns the axes of the signals
         and of the states; ``plt.savefig`` saves the figure.
         """
         return _plot.draw(self, X)
